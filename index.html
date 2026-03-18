@@ -1,0 +1,413 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 0}
+.osc-body{background:#b0b8c0;border-radius:10px;padding:10px;border:2px solid #888}
+.fg-body{background:#b4bcc4;border-radius:10px;padding:10px;border:2px solid #888}
+.osc-top{display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px;gap:4px}
+.osc-screen{background:#000820;border:3px solid #333;border-radius:4px;position:relative;margin-bottom:6px;overflow:hidden}
+.osc-screen canvas{display:block}
+.ch-info{position:absolute;top:3px;left:5px;display:flex;gap:8px}
+.ch-tag{font-size:8px;font-family:'Courier New',monospace;padding:1px 4px;border-radius:2px}
+.scale-info{position:absolute;top:3px;right:5px;font-size:8px;color:#aaa;font-family:'Courier New',monospace}
+.trig-info{position:absolute;bottom:3px;right:5px;font-size:8px;font-family:'Courier New',monospace;display:flex;align-items:center;gap:3px}
+.trig-dot{width:5px;height:5px;border-radius:50%;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.stopped-overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .3s}
+.stopped-overlay.show{opacity:1}
+.meas-strip{background:#000;border:1px solid #222;border-radius:3px;padding:3px 6px;display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.mval{font-size:9px;color:#fc0;font-family:'Courier New',monospace}
+.osc-controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ctrl-box{background:#9aa2aa;border-radius:6px;padding:6px;border:1px solid #7a8288}
+.ctrl-title{font-size:7px;color:#333;text-transform:uppercase;letter-spacing:.08em;text-align:center;margin-bottom:5px;font-weight:700}
+.knob-pair{display:flex;justify-content:space-around;align-items:flex-end}
+.kg{display:flex;flex-direction:column;align-items:center;gap:3px}
+.klabel{font-size:7px;color:#333;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.kval{font-size:8px;color:#003388;background:#c8d0d8;padding:1px 4px;border-radius:2px;min-width:46px;text-align:center;border:1px solid #8899aa}
+.kouter{width:42px;height:42px;border-radius:50%;background:#333;border:2px solid #555;position:relative;cursor:ns-resize;user-select:none;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.kbody{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#666,#222);border:1px solid #444;position:relative;pointer-events:none}
+.kmarker{width:2.5px;height:9px;background:#ddd;border-radius:1.5px;position:absolute;top:2px;left:50%;transform-origin:50% calc(100% + 6px)}
+.hint{font-size:7px;color:#556;text-align:center;margin-top:3px}
+.btn-row{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.obtn{background:#6a7278;border:1px solid #555;border-radius:3px;color:#eee;font-size:7px;padding:3px 5px;cursor:pointer;font-family:'Courier New',monospace;transition:all .1s;user-select:none}
+.obtn:hover{background:#7a8288}
+.obtn.on{background:#2244aa;border-color:#4466cc;color:#fff}
+.obtn.run-btn{background:#1a6a1a;border-color:#2a9a2a;color:#aaffaa}
+.obtn.stop-btn{background:#8a1a1a;border-color:#cc2a2a;color:#ffaaaa}
+.fg-top{display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px}
+.fg-screen{background:#001a00;border:3px solid #333;border-radius:4px;padding:8px;margin-bottom:6px}
+.fg-display{display:grid;grid-template-columns:1fr;gap:4px}
+.fg-row{display:flex;align-items:center;gap:6px}
+.fg-icon{font-size:11px;color:#00ff88;width:28px;text-align:center}
+.fg-big{font-size:18px;font-weight:700;color:#00ee88;font-family:'Courier New',monospace;letter-spacing:.05em;flex:1}
+.fg-unit{font-size:10px;color:#00aa55;font-family:'Courier New',monospace}
+.fg-small-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.fg-small-box{background:#002a00;border-radius:3px;padding:3px 5px}
+.fg-small-label{font-size:7px;color:#007744;text-transform:uppercase}
+.fg-small-val{font-size:11px;color:#00cc66;font-family:'Courier New',monospace;font-weight:700}
+.fg-small-unit{font-size:8px;color:#007744;font-family:'Courier New',monospace}
+.fg-controls{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:start}
+.fg-left-btns{display:flex;flex-direction:column;gap:3px}
+.fg-right-knob{display:flex;flex-direction:column;align-items:center;gap:3px}
+.fgbtn{background:#6a7278;border:1px solid #555;border-radius:3px;color:#eee;font-size:7px;padding:4px 6px;cursor:pointer;font-family:'Courier New',monospace;white-space:nowrap;transition:all .1s;text-align:center;user-select:none}
+.fgbtn:hover{background:#7a8288}
+.fgbtn.on{background:#003399;border-color:#4466ff;color:#aaccff}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 auto}
+.nkey{background:#555;border:1px solid #444;border-radius:3px;color:#ddd;font-size:9px;padding:4px 0;cursor:pointer;text-align:center;font-family:'Courier New',monospace;transition:all .1s;user-select:none}
+.nkey:hover{background:#666}
+.nkey:active{background:#333;transform:scale(.95)}
+.fg-slider-section{margin-top:6px}
+.fs-row{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.fs-label{font-size:7px;color:#446;text-transform:uppercase;letter-spacing:.04em}
+input[type=range]{width:100%;accent-color:#4a8}
+.big-kouter{width:54px;height:54px;border-radius:50%;background:#333;border:2px solid #555;position:relative;cursor:ns-resize;user-select:none;display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.big-kbody{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#666,#1a1a1a);border:1px solid #444;position:relative;pointer-events:none}
+.big-kmarker{width:3px;height:12px;background:#ddd;border-radius:2px;position:absolute;top:3px;left:50%;transform-origin:50% calc(100% + 7px)}
+</style>
+
+<div class="layout">
+
+<!-- ══ OSCILLOSCOPE ══ -->
+<div class="osc-body">
+  <div class="osc-top">
+    <div class="obtn on" id="btnAutoset" onclick="doAutoset()">Autoset</div>
+    <div class="obtn run-btn" id="btnRunStop" onclick="toggleRunStop()">■ RUN</div>
+  </div>
+
+  <div class="osc-screen">
+    <canvas id="cv"></canvas>
+    <div class="ch-info"><span class="ch-tag" style="background:#c8a000;color:#000">CH1</span></div>
+    <div class="scale-info" id="scaleInfo"></div>
+    <div class="trig-info" id="trigInfo">
+      <span class="trig-dot" id="trigDot" style="background:#4a8"></span>
+      <span id="trigLabel" style="color:#4a8">TRIG'd</span>
+    </div>
+    <div class="stopped-overlay" id="stopOverlay">
+      <div style="background:rgba(0,0,0,.55);border:1px solid #c00;border-radius:4px;padding:6px 14px;font-size:11px;color:#f88;font-family:'Courier New',monospace;letter-spacing:.1em">■ STOPPED</div>
+    </div>
+  </div>
+
+  <div class="meas-strip">
+    <span class="mval" id="mFreq">Freq: —</span>
+    <span class="mval" id="mVpp" style="color:#0cf">Vpp: —</span>
+    <span class="mval" id="mPeriod" style="color:#aaa">Period: —</span>
+    <span class="mval" id="mVrms" style="color:#8f8">Vrms: —</span>
+  </div>
+
+  <div class="osc-controls">
+    <div class="ctrl-box">
+      <div class="ctrl-title">Horizontal</div>
+      <div class="knob-pair">
+        <div class="kg">
+          <div class="klabel">Time/Div</div>
+          <div class="kouter" id="kTime"><div class="kbody"><div class="kmarker" id="mTime" style="transform:translateX(-50%) rotate(-120deg)"></div></div></div>
+          <div class="kval" id="vTime">5 ms</div>
+        </div>
+        <div class="kg">
+          <div class="klabel">H-Pos</div>
+          <div class="kouter" id="kHPos"><div class="kbody"><div class="kmarker" id="mHPos" style="transform:translateX(-50%) rotate(0deg)"></div></div></div>
+          <div class="kval" id="vHPos">0.0</div>
+        </div>
+      </div>
+      <div class="hint">↕ drag / wheel</div>
+    </div>
+    <div class="ctrl-box">
+      <div class="ctrl-title">Vertical CH1</div>
+      <div class="knob-pair">
+        <div class="kg">
+          <div class="klabel">Volt/Div</div>
+          <div class="kouter" id="kVolt"><div class="kbody"><div class="kmarker" id="mVolt" style="transform:translateX(-50%) rotate(-120deg)"></div></div></div>
+          <div class="kval" id="vVolt">1 V</div>
+        </div>
+        <div class="kg">
+          <div class="klabel">V-Pos</div>
+          <div class="kouter" id="kVPos"><div class="kbody"><div class="kmarker" id="mVPos" style="transform:translateX(-50%) rotate(0deg)"></div></div></div>
+          <div class="kval" id="vVPos">0.0</div>
+        </div>
+      </div>
+      <div class="hint">↕ drag / wheel</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <div class="obtn on">CH1</div>
+    <div class="obtn">CH2</div>
+    <div class="obtn">Math</div>
+    <div class="obtn">Cursor</div>
+    <div class="obtn">Measure</div>
+    <div class="obtn">Acquire</div>
+    <div class="obtn">Trigger</div>
+  </div>
+</div>
+
+<!-- ══ FUNCTION GENERATOR ══ -->
+<div class="fg-body">
+  <div class="fg-top">
+    <div class="obtn on" style="font-size:7px;padding:3px 6px;background:#aa2200;border-color:#ff4400;color:#fff">OUTPUT</div>
+  </div>
+
+  <div class="fg-screen">
+    <div class="fg-display">
+      <div class="fg-row">
+        <div class="fg-icon" id="fgWaveIcon">∿</div>
+        <div class="fg-big" id="fgFreqDisp">1.0000</div>
+        <div class="fg-unit" id="fgFreqUnit">kHz</div>
+      </div>
+      <div class="fg-small-row">
+        <div class="fg-small-box">
+          <div class="fg-small-label">AMPL</div>
+          <div><span class="fg-small-val" id="fgAmpDisp">2.000</span><span class="fg-small-unit"> Vpp</span></div>
+        </div>
+        <div class="fg-small-box">
+          <div class="fg-small-label">OFST</div>
+          <div><span class="fg-small-val" id="fgOfstDisp">0.000</span><span class="fg-small-unit"> V</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fg-controls">
+    <div class="fg-left-btns">
+      <div class="fgbtn on" id="fb-freq" onclick="setFGMode('freq',this)">FREQ</div>
+      <div class="fgbtn" id="fb-ampl" onclick="setFGMode('ampl',this)">AMPL</div>
+      <div class="fgbtn" id="fb-ofst" onclick="setFGMode('ofst',this)">OFST</div>
+      <div class="fgbtn" id="fb-duty" onclick="setFGMode('duty',this)">DUTY</div>
+    </div>
+    <div>
+      <div style="display:flex;gap:3px;justify-content:center;margin-bottom:4px;flex-wrap:wrap">
+        <div class="fgbtn on" id="fw-sine" onclick="setWave('sine',this)">∿ Sine</div>
+        <div class="fgbtn" id="fw-sq" onclick="setWave('square',this)">⊓ Sq</div>
+        <div class="fgbtn" id="fw-tri" onclick="setWave('tri',this)">△ Tri</div>
+        <div class="fgbtn" id="fw-saw" onclick="setWave('saw',this)">⊿ Saw</div>
+      </div>
+      <div class="numpad">
+        <div class="nkey" onclick="numKey('7')">7</div><div class="nkey" onclick="numKey('8')">8</div><div class="nkey" onclick="numKey('9')">9</div>
+        <div class="nkey" onclick="numKey('4')">4</div><div class="nkey" onclick="numKey('5')">5</div><div class="nkey" onclick="numKey('6')">6</div>
+        <div class="nkey" onclick="numKey('1')">1</div><div class="nkey" onclick="numKey('2')">2</div><div class="nkey" onclick="numKey('3')">3</div>
+        <div class="nkey" onclick="numKey('.')">.</div><div class="nkey" onclick="numKey('0')">0</div><div class="nkey" onclick="numKey('back')" style="color:#f88">⌫</div>
+      </div>
+      <div style="display:flex;gap:3px;margin-top:3px;justify-content:center">
+        <div class="nkey" style="flex:1;background:#444" onclick="numEnter('kHz')">kHz</div>
+        <div class="nkey" style="flex:1;background:#444" onclick="numEnter('Hz')">Hz</div>
+        <div class="nkey" style="flex:1;background:#444" onclick="numEnter('V')">V</div>
+        <div class="nkey" style="flex:1;background:#444" onclick="numEnter('%')">%</div>
+      </div>
+    </div>
+    <div class="fg-right-knob">
+      <div class="klabel" style="color:#446">MAIN</div>
+      <div class="big-kouter" id="kMain">
+        <div class="big-kbody"><div class="big-kmarker" id="mMain" style="transform:translateX(-50%) rotate(0deg)"></div></div>
+      </div>
+      <div style="font-size:7px;color:#556;text-align:center;margin-top:2px">↕ drag<br>/ wheel</div>
+    </div>
+  </div>
+
+  <div class="fg-slider-section">
+    <div class="fs-row">
+      <div class="fs-label">DC Offset</div>
+      <input type="range" id="sOffset" min="-5" max="5" value="0" step="0.01" oninput="setOffset(this.value)">
+    </div>
+    <div class="fs-row">
+      <div class="fs-label">Duty Cycle (Square)</div>
+      <input type="range" id="sDuty" min="5" max="95" value="50" step="1" oninput="setDuty(this.value)">
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+const T_STEPS=[1,2,5,10,20,50,100,200,500,1000,2000];
+const V_STEPS=[0.02,0.05,0.1,0.2,0.5,1,2,5,10];
+const HP_STEPS=Array.from({length:81},(_,i)=>-40+i);
+const VP_STEPS=Array.from({length:81},(_,i)=>+((-4+i*0.1).toFixed(2)));
+let idx={time:4,volt:5,hpos:40,vpos:40};
+let fgFreq=1000,fgAmp=2.0,fgOffset=0,fgDuty=50;
+let waveType='sine',fgMode='freq',numBuf='';
+let isRunning=true,frozenOffset=0,lastTs=0;
+
+function toggleRunStop(){
+  isRunning=!isRunning;
+  const btn=document.getElementById('btnRunStop');
+  const overlay=document.getElementById('stopOverlay');
+  const dot=document.getElementById('trigDot');
+  const lbl=document.getElementById('trigLabel');
+  if(isRunning){
+    btn.textContent='■ RUN'; btn.className='obtn run-btn';
+    overlay.classList.remove('show');
+    dot.style.background='#4a8'; lbl.style.color='#4a8'; lbl.textContent="TRIG'd";
+  } else {
+    frozenOffset=lastTs/1000;
+    btn.textContent='▶ STOP'; btn.className='obtn stop-btn';
+    overlay.classList.add('show');
+    dot.style.background='#f44'; lbl.style.color='#f44'; lbl.textContent='STOP';
+  }
+}
+
+function fmtTime(ms){ if(ms<1)return(ms*1000).toFixed(0)+' μs'; if(ms>=1000)return(ms/1000).toFixed(1)+' s'; return ms+' ms'; }
+function fmtFreq(hz){ return hz>=1000?(hz/1000).toFixed(4)+' kHz':hz.toFixed(4)+' Hz'; }
+function angleFor(i,total){ return -120+(i/(total-1))*240; }
+function setMarker(id,angle){ const el=document.getElementById(id); if(el)el.style.transform=`translateX(-50%) rotate(${angle}deg)`; }
+
+function refreshOscKnob(type){
+  const map={
+    time:{steps:T_STEPS,mid:'mTime',val:'vTime',fmt:v=>fmtTime(v)},
+    volt:{steps:V_STEPS,mid:'mVolt',val:'vVolt',fmt:v=>v+' V'},
+    hpos:{steps:HP_STEPS,mid:'mHPos',val:'vHPos',fmt:v=>(v>0?'+':'')+v.toFixed(1)},
+    vpos:{steps:VP_STEPS,mid:'mVPos',val:'vVPos',fmt:v=>(v>0?'+':'')+v.toFixed(1)+'V'},
+  };
+  const m=map[type],i=idx[type];
+  setMarker(m.mid,angleFor(i,m.steps.length));
+  document.getElementById(m.val).textContent=m.fmt(m.steps[i]);
+}
+['time','volt','hpos','vpos'].forEach(t=>refreshOscKnob(t));
+
+function updateFGDisplay(){
+  const icons={sine:'∿',square:'⊓',tri:'△',saw:'⊿'};
+  document.getElementById('fgWaveIcon').textContent=icons[waveType]||'∿';
+  document.getElementById('fgFreqDisp').textContent=fgFreq>=1000?(fgFreq/1000).toFixed(4):fgFreq.toFixed(4);
+  document.getElementById('fgFreqUnit').textContent=fgFreq>=1000?'kHz':'Hz';
+  document.getElementById('fgAmpDisp').textContent=fgAmp.toFixed(3);
+  document.getElementById('fgOfstDisp').textContent=fgOffset.toFixed(3);
+}
+updateFGDisplay();
+
+let drag=null;
+function knobDown(e,type){ e.preventDefault(); const y=e.touches?e.touches[0].clientY:e.clientY; drag={type,startY:y,startIdx:idx[type]!==undefined?idx[type]:0,lastDelta:0}; }
+function knobMove(e){
+  if(!drag)return;
+  const y=e.touches?e.touches[0].clientY:e.clientY;
+  const dy=drag.startY-y;
+  if(drag.type==='main'){
+    setMarker('mMain',(drag.lastDelta*3)%360);
+    const delta=Math.round(dy/8);
+    const diff=delta-drag.lastDelta;
+    if(diff!==0){ applyMainKnob(diff); drag.lastDelta=delta; }
+  } else {
+    const steps=getSteps(drag.type);
+    if(!steps.length)return;
+    const delta=Math.round(dy/9);
+    const ni=Math.max(0,Math.min(steps.length-1,drag.startIdx+delta));
+    if(ni!==idx[drag.type]){ idx[drag.type]=ni; refreshOscKnob(drag.type); }
+  }
+}
+function knobUp(){ drag=null; }
+function getSteps(t){ return {time:T_STEPS,volt:V_STEPS,hpos:HP_STEPS,vpos:VP_STEPS}[t]||[]; }
+
+function applyMainKnob(delta){
+  if(!delta)return;
+  if(fgMode==='freq'){ const m=fgFreq>=1000?100:fgFreq>=100?10:1; fgFreq=Math.max(1,Math.min(20000000,fgFreq+delta*m)); }
+  else if(fgMode==='ampl'){ fgAmp=Math.max(0.002,Math.min(20,+(fgAmp+delta*0.1).toFixed(3))); }
+  else if(fgMode==='ofst'){ fgOffset=Math.max(-10,Math.min(10,+(fgOffset+delta*0.1).toFixed(3))); document.getElementById('sOffset').value=fgOffset; }
+  else if(fgMode==='duty'){ fgDuty=Math.max(5,Math.min(95,fgDuty+delta)); document.getElementById('sDuty').value=fgDuty; }
+  updateFGDisplay();
+}
+
+['kTime','kVolt','kHPos','kVPos'].forEach(id=>{
+  const tmap={kTime:'time',kVolt:'volt',kHPos:'hpos',kVPos:'vpos'};
+  const t=tmap[id]; const el=document.getElementById(id); if(!el)return;
+  el.addEventListener('mousedown',e=>knobDown(e,t));
+  el.addEventListener('touchstart',e=>knobDown(e,t),{passive:false});
+  el.addEventListener('wheel',e=>{ e.preventDefault(); const steps=getSteps(t); const dir=e.deltaY<0?1:-1; idx[t]=Math.max(0,Math.min(steps.length-1,idx[t]+dir)); refreshOscKnob(t); },{passive:false});
+});
+const kMain=document.getElementById('kMain');
+kMain.addEventListener('mousedown',e=>{ e.preventDefault(); drag={type:'main',startY:e.clientY,startIdx:0,lastDelta:0}; });
+kMain.addEventListener('touchstart',e=>{ e.preventDefault(); drag={type:'main',startY:e.touches[0].clientY,startIdx:0,lastDelta:0}; },{passive:false});
+kMain.addEventListener('wheel',e=>{ e.preventDefault(); applyMainKnob(e.deltaY<0?1:-1); },{passive:false});
+document.addEventListener('mousemove',knobMove);
+document.addEventListener('touchmove',e=>knobMove(e),{passive:false});
+document.addEventListener('mouseup',knobUp);
+document.addEventListener('touchend',knobUp);
+
+function setWave(t,btn){ waveType=t; document.querySelectorAll('[id^=fw-]').forEach(b=>b.classList.remove('on')); if(btn)btn.classList.add('on'); updateFGDisplay(); }
+function setFGMode(m,btn){ fgMode=m; document.querySelectorAll('[id^=fb-]').forEach(b=>b.classList.remove('on')); if(btn)btn.classList.add('on'); numBuf=''; }
+function numKey(k){ if(k==='back')numBuf=numBuf.slice(0,-1); else numBuf+=k; const el=document.getElementById({freq:'fgFreqDisp',ampl:'fgAmpDisp',ofst:'fgOfstDisp',duty:'fgAmpDisp'}[fgMode]); if(el)el.textContent=numBuf||'_'; }
+function numEnter(unit){ const v=parseFloat(numBuf); if(!isNaN(v)){ if(fgMode==='freq'){ fgFreq=Math.max(1,Math.min(20000000,unit==='kHz'?v*1000:v)); } else if(fgMode==='ampl'){ fgAmp=Math.max(0.002,Math.min(20,v)); } else if(fgMode==='ofst'){ fgOffset=Math.max(-10,Math.min(10,v)); document.getElementById('sOffset').value=fgOffset; } else if(fgMode==='duty'){ fgDuty=Math.max(5,Math.min(95,v)); document.getElementById('sDuty').value=fgDuty; } } numBuf=''; updateFGDisplay(); }
+function setOffset(v){ fgOffset=parseFloat(v); updateFGDisplay(); }
+function setDuty(v){ fgDuty=parseFloat(v); updateFGDisplay(); }
+
+function doAutoset(){
+  const period=1/fgFreq; const tMs=period*3/10*1000;
+  let best=0; T_STEPS.forEach((s,i)=>{ if(s<=tMs*1.5)best=i; });
+  idx.time=Math.min(best,T_STEPS.length-1);
+  let vBest=V_STEPS.findIndex(s=>s*4>=fgAmp); if(vBest<0)vBest=V_STEPS.length-1;
+  idx.volt=vBest; idx.hpos=40; idx.vpos=40;
+  ['time','volt','hpos','vpos'].forEach(t=>refreshOscKnob(t));
+}
+
+function sample(t){
+  const per=1/fgFreq,tm=((t%per)+per)%per; let y=0;
+  if(waveType==='sine') y=Math.sin(2*Math.PI*fgFreq*t);
+  else if(waveType==='square') y=tm<per*fgDuty/100?1:-1;
+  else if(waveType==='tri') y=tm<per/2?4*(tm/per)-1:3-4*(tm/per);
+  else if(waveType==='saw') y=2*(tm/per)-1;
+  return y*(fgAmp/2)+fgOffset;
+}
+
+function resizeCv(){ const W=cv.parentElement.clientWidth; cv.width=W; cv.height=Math.round(W*0.44); }
+resizeCv();
+window.addEventListener('resize',resizeCv);
+
+function draw(ts){
+  lastTs=ts;
+  const W=cv.width,H=cv.height;
+  if(!W||!H){ requestAnimationFrame(draw); return; }
+  const tDiv=T_STEPS[idx.time]/1000;
+  const vDiv=V_STEPS[idx.volt];
+  const hShift=HP_STEPS[idx.hpos]/1000;
+  const vShiftV=VP_STEPS[idx.vpos];
+  const cols=10,rows=8;
+  const totalTime=tDiv*cols;
+  const tOffset=(isRunning?ts/1000:frozenOffset)+hShift;
+
+  ctx.fillStyle='#000820'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#0a1530'; ctx.lineWidth=0.5;
+  for(let i=0;i<=cols*2;i++){ const x=i*W/(cols*2); ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for(let i=0;i<=rows*2;i++){ const y=i*H/(rows*2); ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+  ctx.strokeStyle='#152a50'; ctx.lineWidth=0.8;
+  for(let i=0;i<=cols;i++){ const x=i*W/cols; ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for(let i=0;i<=rows;i++){ const y=i*H/rows; ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+
+  const vPixOffset=vShiftV*(H/rows)/vDiv;
+  const cyBase=H/2-vPixOffset;
+
+  // 노란 기준선
+  ctx.strokeStyle='rgba(255,210,0,0.7)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(0,cyBase); ctx.lineTo(W,cyBase); ctx.stroke();
+  if(HP_STEPS[idx.hpos]!==0){
+    ctx.strokeStyle='rgba(255,210,0,0.6)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.strokeStyle='#203a60'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+
+  // 파형
+  const yScale=(H/rows)/vDiv;
+  ctx.beginPath(); ctx.strokeStyle='#f5c020'; ctx.lineWidth=1.6; ctx.lineJoin='round';
+  for(let px=0;px<W;px++){
+    const t=tOffset+(px/W)*totalTime;
+    const v=sample(t);
+    const y=cyBase-v*yScale;
+    px===0?ctx.moveTo(px,y):ctx.lineTo(px,y);
+  }
+  ctx.stroke();
+
+  // V-Pos 마커
+  ctx.fillStyle='#ffd200';
+  ctx.beginPath(); ctx.moveTo(0,cyBase); ctx.lineTo(7,cyBase-4); ctx.lineTo(7,cyBase+4); ctx.closePath(); ctx.fill();
+
+  document.getElementById('scaleInfo').textContent=fmtTime(T_STEPS[idx.time])+'/div  '+vDiv+'V/div';
+  const vpp=fgAmp;
+  const vrms=waveType==='sine'?fgAmp/2/Math.sqrt(2):waveType==='square'?fgAmp/2:fgAmp/2/Math.sqrt(3);
+  document.getElementById('mFreq').textContent='Freq: '+(fgFreq>=1000?(fgFreq/1000).toFixed(2)+'kHz':fgFreq.toFixed(1)+'Hz');
+  document.getElementById('mVpp').textContent='Vpp: '+vpp.toFixed(3)+'V';
+  document.getElementById('mPeriod').textContent='Period: '+(1000/fgFreq).toFixed(3)+'ms';
+  document.getElementById('mVrms').textContent='Vrms: '+vrms.toFixed(3)+'V';
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
